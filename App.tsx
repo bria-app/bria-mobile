@@ -10,8 +10,14 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dock } from "./src/dock/Dock";
 import type { Heard } from "./src/dock/useVoice";
+import { IntakeScreen } from "./src/intake/IntakeScreen";
+import { useIntake } from "./src/intake/useIntake";
+import { ApiError, me, signOut, whenSignedOut } from "./src/lib/api";
+import { loadSession } from "./src/lib/session";
+import { Login } from "./src/Login";
 import { HOME, SECTIONS, type Section } from "./src/sections";
 import { color, font } from "./src/theme";
+import { Button } from "./src/ui";
 
 const TOLD: Record<Extract<Heard, string>, string> = {
   denied: "Para hablar con bria, permite el micrófono en los ajustes del celular.",
@@ -21,12 +27,32 @@ const TOLD: Record<Extract<Heard, string>, string> = {
 
 export default function App() {
   const [ready] = useFonts({ BricolageGrotesque_700Bold, Geist_400Regular, Geist_600SemiBold });
-  if (!ready) return <View style={{ flex: 1, backgroundColor: color.ink }} />;
+  const [who, setWho] = useState<"checking" | "out" | "in" | "offline">("checking");
+  const check = useCallback(async () => {
+    setWho("checking");
+    if (!(await loadSession())) return setWho("out");
+    try {
+      await me();
+      setWho("in");
+    } catch (e) {
+      setWho(e instanceof ApiError && e.status === 401 ? "out" : "offline");
+    }
+  }, []);
+  useEffect(() => {
+    whenSignedOut(() => setWho("out"));
+    void check();
+  }, [check]);
+  if (!ready || who === "checking") return <View style={{ flex: 1, backgroundColor: color.ink }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Shop />
+        <StatusBar style={who === "out" ? "light" : "dark"} />
+        {who === "in" ? <Shop /> : who === "out" ? <Login onIn={() => setWho("in")} /> : (
+          <View style={styles.offline}>
+            <Text style={styles.text}>No pude conectarme. Revisa tu internet.</Text>
+            <Button label="Reintentar" onPress={() => void check()} />
+          </View>
+        )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -48,21 +74,33 @@ function Shop() {
     },
     [at],
   );
-  const heard = useCallback((what: Heard) => {
-    setNote(typeof what === "string" ? TOLD[what] : `Te escuché ${what.seconds.toFixed(1)} segundos. Pronto te responderé aquí.`);
+  const tell = useCallback((text: string) => {
+    setNote(text);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setNote(null), 3200);
+    timer.current = setTimeout(() => setNote(null), 4200);
   }, []);
+  const intake = useIntake(tell);
+  const { say } = intake;
+  const counting = SECTIONS[page]?.id === "llego";
+  const heard = useCallback((what: Heard) => {
+    if (typeof what === "string") tell(TOLD[what]);
+    else if (counting) void say({ uri: what.uri });
+    else tell("Por ahora te entiendo en Mercadería. Lo demás viene pronto.");
+  }, [counting, say, tell]);
 
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -at.get() * width }] }));
   return (
     <View style={styles.app}>
       <Animated.View style={[styles.strip, { width: width * SECTIONS.length }, strip]}>
         {SECTIONS.map((section, i) => (
-          <Page key={section.id} section={section} width={width} shown={i === page} />
+          section.id === "llego" ? (
+            <View key={section.id} aria-hidden={i !== page} style={{ width }}>
+              <IntakeScreen intake={intake} shown={i === page} tell={tell} />
+            </View>
+          ) : <Page key={section.id} section={section} width={width} shown={i === page} />
         ))}
       </Animated.View>
-      <Dock page={page} onPage={go} at={at} onHeard={heard} />
+      <Dock busy={intake.thinking} page={page} onPage={go} at={at} onHeard={heard} />
       {note && <Note text={note} />}
     </View>
   );
@@ -82,8 +120,9 @@ function Page({ section, width, shown }: { section: Section; width: number; show
       <Text style={styles.text}>{section.text}</Text>
       <View style={styles.empty}>
         <Icon color={color.accentText} size={34} strokeWidth={1.8} />
-        <Text style={styles.emptyText}>Esta pantalla es la siguiente en construirse.</Text>
+        <Text style={styles.emptyText}>Esta pantalla todavía está en construcción.</Text>
       </View>
+      {section.id === "hoy" && <View style={{ marginTop: 14 }}><Button kind="quiet" label="Cerrar sesión" onPress={() => void signOut()} /></View>}
     </View>
   );
 }
@@ -99,6 +138,7 @@ function Note({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   app: { flex: 1, overflow: "hidden", backgroundColor: color.paper },
+  offline: { flex: 1, justifyContent: "center", gap: 16, padding: 24, backgroundColor: color.paper },
   strip: { flex: 1, flexDirection: "row" },
   title: { color: color.text, fontFamily: font.display, fontSize: 38, letterSpacing: -1.2 },
   text: { marginTop: 6, color: color.soft, fontFamily: font.text, fontSize: 17, lineHeight: 25 },

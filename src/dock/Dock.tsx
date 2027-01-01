@@ -26,6 +26,8 @@ const firmly = () => bump(Haptics.ImpactFeedbackStyle.Medium);
 
 interface DockProps {
   page: number;
+  /** Working out what she said: the eyes look around. */
+  busy?: boolean;
   onPage: (page: number) => void;
   /** Where the pages are, in pages: 2.4 is on the way from the third to the fourth. Follows the finger. */
   at: SharedValue<number>;
@@ -36,7 +38,7 @@ interface DockProps {
  * bria is the dock. At rest, one dot. Touch it or pull it up and it melts into the five places she goes;
  * slide it sideways and the page follows the finger; hold it down and it listens.
  */
-export function Dock({ page, onPage, at, onHeard }: DockProps) {
+export function Dock({ page, busy = false, onPage, at, onHeard }: DockProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const calm = useReducedMotion();
@@ -72,6 +74,12 @@ export function Dock({ page, onPage, at, onHeard }: DockProps) {
     blink.set(withRepeat(withSequence(withDelay(3800, withTiming(0.1, { duration: 70 })), withTiming(1, { duration: 130 })), -1));
     return () => cancelAnimation(blink);
   }, [blink, calm]);
+
+  const look = useSharedValue(0);
+  useEffect(() => {
+    if (busy && !calm) look.set(withRepeat(withSequence(withTiming(7, { duration: 320 }), withTiming(-7, { duration: 640 }), withTiming(0, { duration: 320 })), -1));
+    else look.set(withTiming(0, { duration: 150 }));
+  }, [busy, calm, look]);
 
   const settle = useCallback(
     (wide: boolean) => {
@@ -212,7 +220,7 @@ export function Dock({ page, onPage, at, onHeard }: DockProps) {
   const scrim = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(open.get(), rise.get())) * 0.55 }));
   const face = useAnimatedStyle(() => ({
     transform: [
-      { translateX: pullX.get() * 1.35 },
+      { translateX: pullX.get() * 1.35 + look.get() },
       { translateY: pullY.get() * 1.35 - rise.get() * 2 },
       { scale: 1 + rise.get() * 0.32 + level.get() * 0.2 },
     ],
@@ -227,7 +235,7 @@ export function Dock({ page, onPage, at, onHeard }: DockProps) {
       </Animated.View>
 
       <View pointerEvents="box-none" style={styles.stage}>
-        <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Canvas colorSpace="srgb" pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Fill>
             <Shader source={liquid} uniforms={uniforms} />
           </Fill>
@@ -249,7 +257,7 @@ export function Dock({ page, onPage, at, onHeard }: DockProps) {
             accessibilityLabel="bria"
             accessibilityHint="Toca para ver el menú. Mantén presionado para hablar."
             aria-expanded={isOpen}
-            aria-busy={listening}
+            aria-busy={listening || busy}
             accessibilityActions={[{ name: "activate", label: isOpen ? "Cerrar el menú" : "Abrir el menú" }]}
             onAccessibilityAction={() => settle(!isOpen)}
             style={[styles.orb, { left: restX - DROP * 1.4, top: restY - DROP * 1.4 }]}

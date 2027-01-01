@@ -9,6 +9,8 @@ export const color = {
   onInk: "#F4F5F7",
   amber: "#F5B83D",
   accentText: "#8A5A00",
+  faint: "#A3A39C",
+  danger: "#B3261E",
 };
 
 export const font = {
