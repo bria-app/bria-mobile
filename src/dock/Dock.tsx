@@ -181,13 +181,16 @@ export function Dock({ page, busy = false, onPage, at, onHeard }: DockProps) {
       }
     })
     .onEnd((e) => {
+      // Decided with where the finger left, not with the last frame drawn: a slow phone skips many.
       const from = start.get();
-      if (from.axis === 1) {
+      const sideways = from.axis === 1 || (from.axis === 0 && from.open < 0.3 && Math.abs(e.translationX) > Math.abs(e.translationY));
+      if (sideways) {
         scheduleOnRN(onPage, pageAfter(Math.round(from.page), e.translationX, e.velocityX, width));
         return;
       }
-      if (hover.get() >= 0) scheduleOnRN(choose, hover.get());
-      else scheduleOnRN(settle, e.velocityY < -350 || (open.get() > 0.45 && e.velocityY < 350));
+      const under = dropUnder(e.x - DROP * 1.4, e.y - DROP * 1.4, reach);
+      if (under >= 0) scheduleOnRN(choose, under);
+      else scheduleOnRN(settle, e.velocityY < -350 || (from.open - e.translationY / (reach * 0.85) > 0.45 && e.velocityY < 350));
     })
     .onFinalize(() => {
       pullX.set(withSpring(0, SPRING));
