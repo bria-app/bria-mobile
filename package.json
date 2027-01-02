@@ -40,7 +40,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "tsx --test src/dock/geometry.test.ts src/intake/rules.test.ts",
+    "test": "tsx --test src/dock/geometry.test.ts src/intake/rules.test.ts src/settings/layout.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true

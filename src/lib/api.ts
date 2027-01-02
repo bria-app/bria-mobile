@@ -95,6 +95,7 @@ export const api = {
   get: <T>(path: string) => request<T>(shop(path)),
   post: <T>(path: string, body: unknown = {}) => request<T>(shop(path), json("POST", body)),
   put: <T>(path: string, body: unknown) => request<T>(shop(path), json("PUT", body)),
+  patch: <T>(path: string, body: unknown) => request<T>(shop(path), json("PATCH", body)),
   remove: (path: string) => request<null>(shop(path), { method: "DELETE" }),
   /** What was said (`uri` of the recording) or written. */
   say: async <T>(path: string, said: { uri?: string; text?: string }, extra: Record<string, string> = {}) => {

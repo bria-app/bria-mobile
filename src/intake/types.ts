@@ -30,6 +30,8 @@ export interface KindField {
   type: string;
   options: string[];
   required: boolean;
+  /** Of every garment: it is not taken out of one kind alone. */
+  everywhere?: boolean;
 }
 
 export interface Category {

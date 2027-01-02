@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
+import { ChevronRight, SlidersHorizontal } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, font } from "../theme";
 import { Button, Field, Sheet } from "../ui";
@@ -16,9 +16,10 @@ interface IntakeScreenProps {
   intake: IntakeHook;
   shown: boolean;
   tell: (text: string) => void;
+  onKinds: () => void;
 }
 
-export function IntakeScreen({ intake, shown, tell }: IntakeScreenProps) {
+export function IntakeScreen({ intake, shown, tell, onKinds }: IntakeScreenProps) {
   const insets = useSafeAreaInsets();
   const { state, code } = intake;
   const [editing, setEditing] = useState<string | null>(null);
@@ -46,7 +47,12 @@ export function IntakeScreen({ intake, shown, tell }: IntakeScreenProps) {
     <>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 18, paddingHorizontal: 18, paddingBottom: insets.bottom + 130, gap: 14 }}>
         <View style={styles.head}>
-          <Text accessibilityRole="header" style={styles.title}>Inventariar</Text>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, items.length > 0 && state.can_manage && styles.tight]}>Inventariar</Text>
+          {state.can_manage && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Tipos de prenda y sus datos" hitSlop={4} onPress={onKinds} style={({ pressed }) => [styles.kinds, pressed && { opacity: 0.6 }]}>
+              <SlidersHorizontal color={color.text} size={20} />
+            </Pressable>
+          )}
           {items.length > 0 && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Revisar ${garments(hits)}`} onPress={() => setReviewing(state.mine?.id ?? null)} style={({ pressed }) => [styles.review, pressed && { opacity: 0.8 }]}>
               <Text style={styles.reviewText}>Revisar {hits}</Text>
@@ -150,8 +156,10 @@ function TypeSheet({ what, onDone, onClose }: { what: "code" | "garment"; onDone
 
 const styles = StyleSheet.create({
   wait: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
-  head: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  title: { flexShrink: 1, color: color.text, fontFamily: font.display, fontSize: 34, letterSpacing: -1.1 },
+  head: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
+  kinds: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: "center", justifyContent: "center" },
+  tight: { fontSize: 27, letterSpacing: -0.8 },
+  title: { flex: 1, minWidth: 0, color: color.text, fontFamily: font.display, fontSize: 34, letterSpacing: -1.1 },
   review: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 23, backgroundColor: color.amber, paddingLeft: 18, paddingRight: 11 },
   reviewText: { color: color.ink, fontFamily: font.strong, fontSize: 16 },
   waiting: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 18, backgroundColor: color.ink, paddingHorizontal: 16, paddingVertical: 12 },
