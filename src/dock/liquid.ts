@@ -2,23 +2,16 @@ import { Skia } from "@shopify/react-native-skia";
 import { COUNT, DROP } from "./geometry";
 
 /**
- * The whole dock in one pass on the graphics chip: the breeze that follows the voice and, over it, bria's
- * dot, which melts into drops. The ribbons are the ones of the web (bria-web, Breeze.tsx).
+ * The ribbons of the web (bria-web, Breeze.tsx). Whoever draws them gives `size`, `rest` (the ground is a
+ * little over it), `time`, `rise` (how far they have come up) and `level` (how much they move).
  */
-const SOURCE = `
-uniform float2 size;
-uniform float2 orb;
-uniform float2 rest;
-uniform float orbR, reach, open, time, rise, level, hover;
-
+export const BREEZE = `
 float hash(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(float2 p) {
   float2 i = floor(p); float2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
 }
-float melt(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
-
 float3 breeze(float2 p) {
   float x = (p.x - 0.5) * max(size.x / size.y, 0.9);
   float up = clamp(rise * 1.6 - abs(p.x - 0.5) * 1.2 * (1.0 - min(rise, 1.0)) - 0.6 * min(rise, 1.0), 0.0, 1.4);
@@ -39,6 +32,20 @@ float3 breeze(float2 p) {
   light *= smoothstep(0.0, 0.25, up);
   return 1.0 - exp(-light * 1.25);
 }
+`;
+
+/**
+ * The whole dock in one pass on the graphics chip: the breeze that follows the voice and, over it, bria's
+ * dot, which melts into drops. The ribbons are the ones of the web (bria-web, Breeze.tsx).
+ */
+const SOURCE = `
+uniform float2 size;
+uniform float2 orb;
+uniform float2 rest;
+uniform float orbR, reach, open, time, rise, level, hover;
+
+${BREEZE}
+float melt(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
 
 half4 main(float2 xy) {
   float awake = max(min(rise, 1.0), min(open, 1.0));

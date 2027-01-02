@@ -16,6 +16,7 @@ interface Seller {
 }
 
 const POWERS: { id: Permission; label: string; text: string }[] = [
+  { id: "issue_documents", label: "Emitir boletas y facturas", text: "Al cobrar. Las reales piden además tu clave de emisión." },
   { id: "take_stock", label: "Contar prendas", text: "Escanea y arma la lista. Alguien la revisa antes de guardar." },
   { id: "save_stock", label: "Guardar en el inventario", text: "Guarda sin que nadie revise." },
   { id: "see_costs", label: "Ver los costos", text: "Cuánto te costó cada prenda." },
