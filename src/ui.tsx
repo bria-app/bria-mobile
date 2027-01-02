@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, font } from "./theme";
 
@@ -63,6 +63,28 @@ export function Chip({ label, on = false, empty = false, onPress }: ChipProps) {
   );
 }
 
+interface ToggleProps {
+  label: string;
+  text?: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}
+
+/** The whole row turns it on and off, not only the little switch. */
+export function Toggle({ label, text, on, onChange }: ToggleProps) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={text} aria-checked={on} onPress={() => onChange(!on)} style={styles.toggle}>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={styles.toggleText}>{label}</Text>
+        {text ? <Text style={styles.toggleHint}>{text}</Text> : null}
+      </View>
+      <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
+        <Switch value={on} focusable={false} trackColor={{ false: color.line, true: color.amber }} thumbColor={color.surface} ios_backgroundColor={color.line} {...(Platform.OS === "web" ? { activeThumbColor: color.surface } : {})} />
+      </View>
+    </Pressable>
+  );
+}
+
 interface SheetProps {
   title: string;
   text?: string;
@@ -107,6 +129,9 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: color.amber, borderColor: color.amber },
   chipEmpty: { backgroundColor: "transparent", borderStyle: "dashed", borderColor: color.faint },
   chipText: { color: color.text, fontFamily: font.strong, fontSize: 14 },
+  toggle: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 14 },
+  toggleText: { color: color.text, fontFamily: font.strong, fontSize: 17 },
+  toggleHint: { color: color.soft, fontFamily: font.text, fontSize: 14, lineHeight: 19 },
   back: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(18,19,23,0.55)" },
   sheet: { maxHeight: "88%", borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: color.surface, paddingHorizontal: 22, paddingTop: 10 },
   handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: color.line, marginBottom: 14 },

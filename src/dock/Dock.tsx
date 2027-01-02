@@ -238,11 +238,14 @@ export function Dock({ page, busy = false, onPage, at, onHeard }: DockProps) {
       </Animated.View>
 
       <View pointerEvents="box-none" style={styles.stage}>
-        <Canvas colorSpace="srgb" pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Fill>
-            <Shader source={liquid} uniforms={uniforms} />
-          </Fill>
-        </Canvas>
+        {/* Only a drawing: the canvas ignores `pointerEvents` by itself and would take the touches of the page under it. */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Canvas colorSpace="srgb" style={StyleSheet.absoluteFill}>
+            <Fill>
+              <Shader source={liquid} uniforms={uniforms} />
+            </Fill>
+          </Canvas>
+        </View>
 
         <Animated.View aria-hidden={!listening} pointerEvents="none" style={[styles.hint, { bottom: STAGE - restY + 262 }, hint]}>
           <Text style={styles.hintTitle}>Te escucho</Text>

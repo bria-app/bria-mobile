@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFonts } from "expo-font";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
@@ -15,6 +15,9 @@ import { useIntake } from "./src/intake/useIntake";
 import { ApiError, me, signOut, whenSignedOut } from "./src/lib/api";
 import { loadSession } from "./src/lib/session";
 import { Login } from "./src/Login";
+import { KindsScreen } from "./src/settings/KindsScreen";
+import { Line } from "./src/settings/Screen";
+import { SellersScreen } from "./src/settings/SellersScreen";
 import { HOME, SECTIONS, type Section } from "./src/sections";
 import { color, font } from "./src/theme";
 import { Button } from "./src/ui";
@@ -81,6 +84,8 @@ function Shop() {
   }, []);
   const intake = useIntake(tell);
   const { say } = intake;
+  const [setting, setSetting] = useState<"kinds" | "sellers" | null>(null);
+  const leave = useCallback(() => setSetting(null), []);
   const counting = SECTIONS[page]?.id === "llego";
   const heard = useCallback((what: Heard) => {
     if (typeof what === "string") tell(TOLD[what]);
@@ -95,18 +100,32 @@ function Shop() {
         {SECTIONS.map((section, i) => (
           section.id === "llego" ? (
             <View key={section.id} aria-hidden={i !== page} style={{ width }}>
-              <IntakeScreen intake={intake} shown={i === page} tell={tell} />
+              <IntakeScreen intake={intake} shown={i === page && !setting} tell={tell} onKinds={() => setSetting("kinds")} />
             </View>
-          ) : <Page key={section.id} section={section} width={width} shown={i === page} />
+          ) : (
+            <Page key={section.id} section={section} width={width} shown={i === page}>
+              {section.id === "hoy" && (
+                <View style={{ gap: 10, marginTop: 14 }}>
+                  {intake.state?.can_manage && <>
+                    <Line title="Tipos de prenda" detail="Qué anotas de cada una" onPress={() => setSetting("kinds")} />
+                    <Line title="Permisos" detail="Qué puede hacer cada vendedor" onPress={() => setSetting("sellers")} />
+                  </>}
+                  <Button kind="quiet" label="Cerrar sesión" onPress={() => void signOut()} />
+                </View>
+              )}
+            </Page>
+          )
         ))}
       </Animated.View>
       <Dock busy={intake.thinking} page={page} onPage={go} at={at} onHeard={heard} />
+      {setting === "kinds" && intake.state && <KindsScreen state={intake.state} reload={intake.load} tell={tell} onBack={leave} />}
+      {setting === "sellers" && <SellersScreen tell={tell} onBack={leave} />}
       {note && <Note text={note} />}
     </View>
   );
 }
 
-function Page({ section, width, shown }: { section: Section; width: number; shown: boolean }) {
+function Page({ section, width, shown, children }: { section: Section; width: number; shown: boolean; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const Icon = section.icon;
   return (
@@ -122,7 +141,7 @@ function Page({ section, width, shown }: { section: Section; width: number; show
         <Icon color={color.accentText} size={34} strokeWidth={1.8} />
         <Text style={styles.emptyText}>Esta pantalla todavía está en construcción.</Text>
       </View>
-      {section.id === "hoy" && <View style={{ marginTop: 14 }}><Button kind="quiet" label="Cerrar sesión" onPress={() => void signOut()} /></View>}
+      {children}
     </View>
   );
 }
