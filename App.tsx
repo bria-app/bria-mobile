@@ -14,7 +14,9 @@ import { IntakeScreen } from "./src/intake/IntakeScreen";
 import { useIntake } from "./src/intake/useIntake";
 import { ApiError, me, signOut, whenSignedOut } from "./src/lib/api";
 import { loadSession } from "./src/lib/session";
-import { Login } from "./src/Login";
+import { Entry } from "./src/entry/Entry";
+import { SellScreen } from "./src/sell/SellScreen";
+import { useSale } from "./src/sell/useSale";
 import { KindsScreen } from "./src/settings/KindsScreen";
 import { Line } from "./src/settings/Screen";
 import { SellersScreen } from "./src/settings/SellersScreen";
@@ -31,6 +33,8 @@ const TOLD: Record<Extract<Heard, string>, string> = {
 export default function App() {
   const [ready] = useFonts({ BricolageGrotesque_700Bold, Geist_400Regular, Geist_600SemiBold });
   const [who, setWho] = useState<"checking" | "out" | "in" | "offline">("checking");
+  /** The entry stays over the shop until bria gets to her place. */
+  const [arriving, setArriving] = useState(false);
   const check = useCallback(async () => {
     setWho("checking");
     if (!(await loadSession())) return setWho("out");
@@ -50,11 +54,14 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style={who === "out" ? "light" : "dark"} />
-        {who === "in" ? <Shop /> : who === "out" ? <Login onIn={() => setWho("in")} /> : (
+        {who === "in" ? <Shop /> : who === "offline" && (
           <View style={styles.offline}>
             <Text style={styles.text}>No pude conectarme. Revisa tu internet.</Text>
             <Button label="Reintentar" onPress={() => void check()} />
           </View>
+        )}
+        {(who === "out" || arriving) && (
+          <Entry key="entry" leaving={arriving} onIn={() => { setArriving(true); setWho("in"); }} onGone={() => setArriving(false)} />
         )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -84,21 +91,28 @@ function Shop() {
   }, []);
   const intake = useIntake(tell);
   const { say } = intake;
+  const sale = useSale(tell);
+  const { say: sellSaid } = sale;
   const [setting, setSetting] = useState<"kinds" | "sellers" | null>(null);
   const leave = useCallback(() => setSetting(null), []);
-  const counting = SECTIONS[page]?.id === "llego";
+  const where = SECTIONS[page]?.id;
   const heard = useCallback((what: Heard) => {
     if (typeof what === "string") tell(TOLD[what]);
-    else if (counting) void say({ uri: what.uri });
-    else tell("Por ahora te entiendo en Mercadería. Lo demás viene pronto.");
-  }, [counting, say, tell]);
+    else if (where === "llego") void say({ uri: what.uri });
+    else if (where === "vender") void sellSaid({ uri: what.uri });
+    else tell("Por ahora te entiendo en Vender y en Mercadería. Lo demás viene pronto.");
+  }, [where, say, sellSaid, tell]);
 
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -at.get() * width }] }));
   return (
     <View style={styles.app}>
       <Animated.View style={[styles.strip, { width: width * SECTIONS.length }, strip]}>
         {SECTIONS.map((section, i) => (
-          section.id === "llego" ? (
+          section.id === "vender" ? (
+            <View key={section.id} aria-hidden={i !== page} style={{ width }}>
+              <SellScreen sale={sale} shown={i === page && !setting} tell={tell} />
+            </View>
+          ) : section.id === "llego" ? (
             <View key={section.id} aria-hidden={i !== page} style={{ width }}>
               <IntakeScreen intake={intake} shown={i === page && !setting} tell={tell} onKinds={() => setSetting("kinds")} />
             </View>
@@ -117,7 +131,7 @@ function Shop() {
           )
         ))}
       </Animated.View>
-      <Dock busy={intake.thinking} page={page} onPage={go} at={at} onHeard={heard} />
+      <Dock busy={intake.thinking || sale.thinking} page={page} onPage={go} at={at} onHeard={heard} />
       {setting === "kinds" && intake.state && <KindsScreen state={intake.state} reload={intake.load} tell={tell} onBack={leave} />}
       {setting === "sellers" && <SellersScreen tell={tell} onBack={leave} />}
       {note && <Note text={note} />}

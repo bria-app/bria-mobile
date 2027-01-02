@@ -74,10 +74,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function signIn(identifier: string, password: string): Promise<Me> {
-  const got = await request<{ access_token: string; refresh_token: string }>("/auth/login", json("POST", { identifier, password }));
+  return enterWith(await request("/auth/login", json("POST", { identifier, password })));
+}
+
+async function enterWith(got: { access_token: string; refresh_token: string }): Promise<Me> {
   await keepSession({ access: got.access_token, refresh: got.refresh_token });
   return me();
 }
+
+type CodeFor = "login" | "password";
+/** Answers the same whether the account exists or not. */
+export const sendCode = (email: string, purpose: CodeFor) => request<unknown>("/auth/codes", json("POST", { email, purpose }));
+export const signInWithCode = async (email: string, code: string) => enterWith(await request("/auth/codes/login", json("POST", { email, code })));
+/** What lets her choose another password, once. */
+export const passForPassword = async (email: string, code: string) =>
+  (await request<{ reset_token: string }>("/auth/codes/password", json("POST", { email, code }))).reset_token;
+export const changePassword = async (pass: string, password: string) =>
+  enterWith(await request("/auth/reset-password", json("POST", { reset_token: pass, new_password: password })));
 
 export async function me(): Promise<Me> {
   const user = await request<Me>("/auth/me");
@@ -89,6 +102,12 @@ export async function signOut(): Promise<void> {
   await keepSession(null);
   onSignedOut();
 }
+
+/** For what is not JSON: the PDF to print, and the link a customer opens. */
+export const url = (path: string) => BASE + shop(path);
+export const authorization = (): Record<string, string> => ({ Authorization: `Bearer ${session()?.access ?? ""}` });
+/** Null on a server nobody else reaches. */
+export const sharedPdf = (token: string) => (token && BASE.startsWith("https://") ? `${BASE}/comprobantes/${token}.pdf` : null);
 
 const shop = (path: string) => `/companies/${company}${path}`;
 export const api = {

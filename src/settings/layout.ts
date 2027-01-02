@@ -79,7 +79,7 @@ export const layoutOf = (name: string, plans: Plan[]) => ({
   layout: plans.map((p) => ({ key: p.key, label: p.label.trim(), type: p.type, options: p.options, required: p.required })),
 });
 
-export type Permission = "take_stock" | "save_stock" | "see_costs" | "see_suppliers";
+export type Permission = "issue_documents" | "take_stock" | "save_stock" | "see_costs" | "see_suppliers";
 
 /** Who saves also counts: the server understands it that way, and the switches show it. */
 export function toggled(now: Permission[], which: Permission): Permission[] {
